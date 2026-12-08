@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Videos Sbelt: control de publicación</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Calma de spa: hoja de control donde cada video se ve, se baja y se marca al publicarse.
+   Turquesa Sbelt #57C4B8; Montserrat títulos, Lato texto; una columna, vista previa en una ventana encima. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c1a1a);--soft:light-dark(#eef8f7,#132726);--ink:light-dark(#10302e,#e6f4f2);
+--mut:light-dark(#5b7472,#9bb5b2);--line:light-dark(#d7ebe8,#22403d);--tq:#57C4B8;--tqd:light-dark(#2f9a8e,#6fd6ca)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lato,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:820px;margin:0 auto;padding:clamp(24px,4vw,48px) max(5vw,16px) 64px}
+h1{font:700 clamp(28px,5vw,40px)/1.05 Montserrat,sans-serif;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 24px}
+.top{background:var(--soft);border-radius:22px;padding:20px 22px;margin-bottom:20px}
+.count{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.count b{font:700 clamp(36px,7vw,52px)/1 Montserrat,sans-serif;color:var(--tqd)}
+.count span{color:var(--mut)}
+.bar{height:12px;border-radius:99px;background:var(--line);margin:14px 0 16px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--tq);border-radius:99px;transition:width .5s ease}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.filters button{font:700 15px Lato,sans-serif;min-height:44px;padding:0 18px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--tq);border-color:var(--tq);color:#06302b}
+button:focus-visible,a:focus-visible,input:focus-visible+.box{outline:3px solid var(--tqd);outline-offset:2px}
+.note{font-size:14px;color:var(--mut);margin:10px 0 0;min-height:1em}
+.note.warn{color:light-dark(#a3471a,#ffb48a)}
+h2{font:600 19px/1.2 Montserrat,sans-serif;margin:30px 0 10px;display:flex;justify-content:space-between;gap:12px}
+h2 small{font:400 14px Lato,sans-serif;color:var(--mut);white-space:nowrap}
+ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+li{border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0}
+label{display:flex;gap:14px;align-items:center;padding:8px 4px;cursor:pointer;min-height:56px;flex:1 1 300px}
+label input{position:absolute;opacity:0;width:1px;height:1px}
+.box{flex:none;width:28px;height:28px;border-radius:9px;border:2px solid var(--tq);display:grid;place-items:center;transition:background .2s}
+.box svg{width:16px;height:16px;opacity:0;transition:opacity .2s}
+input:checked+.box{background:var(--tq)}input:checked+.box svg{opacity:1}
+.txt{flex:1}.t{font-weight:700;display:block}.m{font-size:14px;color:var(--mut)}
+li.on .t{color:var(--mut);text-decoration:line-through;text-decoration-color:var(--tq)}
+.dls{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin-left:auto;padding-left:46px}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.grp b{font-size:13px;color:var(--mut);min-width:3.6em}
+.dl{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--tq);background:none;color:var(--tqd);font:700 14px Lato,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer}
+.dl:hover{background:var(--soft)}
+.dl.v{background:var(--tq);color:#06302b}.dl.v:hover{background:var(--tqd)}
+.dl svg{width:16px;height:16px}
+.empty{color:var(--mut);padding:14px 4px}
+.help{font-size:14px;color:var(--mut);margin-top:28px}
+dialog{border:0;padding:0;border-radius:20px;background:var(--bg);color:var(--ink);width:min(420px,92vw);max-height:94dvh;overflow:hidden;box-shadow:0 20px 60px rgb(0 0 0/.35)}
+dialog::backdrop{background:rgb(4 20 18/.72)}
+.dh{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 18px}
+.dh h3{font:600 16px/1.25 Montserrat,sans-serif;margin:0;flex:1}
+.x{width:44px;height:44px;border-radius:12px;border:0;background:var(--soft);color:var(--ink);font-size:22px;cursor:pointer}
+.vid{position:relative;aspect-ratio:9/16;max-height:calc(94dvh - 130px);margin:0 auto;background:#000}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.df{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:10px 14px 14px;font-size:13px;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){.bar i,.box,.box svg{transition:none}}
+@media(max-width:600px){.dls{margin-left:0;align-items:flex-start}dialog{width:100vw;max-width:100vw;max-height:100dvh;border-radius:0;margin:0;height:100dvh}.vid{max-height:calc(100dvh - 130px)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Videos de Sbelt por publicar</h1>
+  <p class="sub">Videos aprobados en Drive (carpeta «Sbelt spa»). Míralos o descárgalos desde aquí y márcalos cuando ya estén publicados.</p>
+  <section class="top" aria-label="Avance">
+    <div class="count"><b id="n">0</b><span id="of">publicados</span></div>
+    <div class="bar" role="progressbar" aria-label="Videos publicados" id="pb"><i id="bi"></i></div>
+    <div class="filters" role="group" aria-label="Filtro">
+      <button type="button" data-f="todos" aria-pressed="true">Todos</button>
+      <button type="button" data-f="pend" aria-pressed="false">Por publicar</button>
+      <button type="button" data-f="pub" aria-pressed="false">Publicados</button>
+    </div>
+    <p class="note" id="note">Cargando la lista…</p>
+  </section>
+  <div id="list"></div>
+  <p class="help">Para ver y descargar hace falta estar dentro de Google con una cuenta que tenga acceso a la carpeta «Sbelt spa».</p>
+</div>
+<dialog id="dlg" aria-labelledby="dt">
+  <div class="dh"><h3 id="dt"></h3><button class="x" type="button" id="dx" aria-label="Cerrar">×</button></div>
+  <div class="vid" id="vid"></div>
+  <div class="df"><span>¿No carga? Entra a Google con la cuenta que tiene acceso.</span><a class="dl" id="dd" href="#" target="_blank" rel="noopener">Descargar</a></div>
+</dialog>
+<script>
+{
+const API="__API__";
+const CACHE="sbelt-contenido-v1";
+const esc=s=>String(s??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+let V=[],filtro="todos";const busy=new Set();
+const $=id=>document.getElementById(id);
+const fmt=f=>{if(typeof f!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(f))return"";const[y,m,d]=f.split("-");const ms=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];return+d+" "+ms[+m-1]+" "+y};
+const okId=id=>/^[A-Za-z0-9_-]{10,}$/.test(id||"");
+const dlUrl=id=>"https://drive.google.com/uc?export=download&id="+id;
+const pvUrl=id=>"https://drive.google.com/file/d/"+id+"/preview";
+const check='<svg viewBox="0 0 16 16" fill="none" stroke="#06302b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
+const dlIcon='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 6.8 8 10.3l3.5-3.5M3 13.5h10"/></svg>';
+const playIcon='<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 2.8v10.4L13 8z"/></svg>';
+function norm(list){return(Array.isArray(list)?list:[]).map(x=>({id:String(x.id||""),t:String(x.titulo||x.id||""),g:String(x.grupo||"Otros"),c:String(x.codigo||""),m:String(x.nota||""),o:Number(x.orden)||999,
+  a:(Array.isArray(x.archivos)?x.archivos:[]).map(f=>({e:String(f?.etiqueta||""),id:String(f?.driveId||"")})).filter(f=>okId(f.id)),p:x.publicado===true,f:String(x.fecha||"")})).filter(v=>v.id).sort((a,b)=>a.o-b.o)}
+function render(){
+  const pubN=V.filter(v=>v.p).length;
+  $("n").textContent=pubN;$("of").textContent="de "+V.length+" publicados";
+  $("bi").style.width=(V.length?pubN/V.length*100:0)+"%";$("pb").setAttribute("aria-valuenow",pubN);$("pb").setAttribute("aria-valuemax",V.length);
+  let html="";
+  for(const g of [...new Set(V.map(v=>v.g))]){
+    const all=V.filter(v=>v.g===g);
+    const items=all.filter(v=>filtro==="todos"||(filtro==="pub")===v.p);
+    if(!items.length)continue;
+    html+='<h2>'+esc(g)+'<small>'+all.filter(v=>v.p).length+' de '+all.length+'</small></h2><ul>'+items.map(v=>{
+      const f=v.p?fmt(v.f):"";
+      const meta=[v.c,v.p?(f?"Publicado el "+f:"Publicado"):"",v.m].filter(Boolean).join(" · ");
+      const multi=v.a.length>1;
+      const dls=v.a.map(x=>{const lab=esc(v.t)+(x.e?" ("+esc(x.e)+")":"");
+        return '<span class="grp">'+(multi&&x.e?'<b>'+esc(x.e)+'</b>':'')+'<button type="button" class="dl v" data-ver="'+esc(x.id)+'" data-t="'+lab+'" aria-label="Ver '+lab+'">'+playIcon+'Ver</button><a class="dl" href="'+esc(dlUrl(x.id))+'" target="_blank" rel="noopener" aria-label="Descargar '+lab+'">'+dlIcon+'Descargar</a></span>'}).join("");
+      return '<li class="'+(v.p?"on":"")+'"><label><input type="checkbox" data-id="'+esc(v.id)+'"'+(v.p?" checked":"")+'><span class="box">'+check+'</span><span class="txt"><span class="t">'+esc(v.t)+'</span>'+(meta?'<span class="m">'+esc(meta)+'</span>':"")+'</span></label>'+(dls?'<div class="dls">'+dls+'</div>':"")+'</li>'}).join("")+'</ul>';
+  }
+  $("list").innerHTML=html||(V.length?'<p class="empty">'+(filtro==="pub"?"Todavía no hay videos marcados como publicados.":"Todos los videos ya están publicados.")+'</p>':"");
+}
+function note(t,warn){$("note").textContent=t;$("note").className="note"+(warn?" warn":"")}
+function save(){try{localStorage.setItem(CACHE,JSON.stringify(V.map(v=>({id:v.id,titulo:v.t,grupo:v.g,codigo:v.c,nota:v.m,orden:v.o,publicado:v.p,fecha:v.f,archivos:v.a.map(a=>({etiqueta:a.e,driveId:a.id}))}))))}catch(e){}}
+async function cargar(){
+  if(!API.startsWith("https://")){note("Falta conectar la hoja de Google.",true);return}
+  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),15000);
+  try{const r=await fetch(API,{signal:ctl.signal});const j=await r.json();if(!j.ok)throw 0;
+    const pend=new Map(V.filter(v=>busy.has(v.id)).map(v=>[v.id,v]));
+    V=norm(j.videos).map(v=>pend.get(v.id)||v);save();render();note("Toca un video para marcarlo como publicado. Se guarda para todo el equipo.")}
+  catch(e){note(V.length?"Sin conexión: la lista puede estar desactualizada.":"No se pudo cargar la lista. Revisa tu internet y recarga.",true)}
+  finally{clearTimeout(tm)}
+}
+document.querySelector(".filters").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;filtro=b.dataset.f;for(const x of document.querySelectorAll(".filters button"))x.setAttribute("aria-pressed",x===b);render()});
+$("list").addEventListener("change",async e=>{
+  const i=e.target.closest("input[data-id]");if(!i)return;const v=V.find(x=>x.id===i.dataset.id);if(!v)return;
+  if(busy.has(v.id)){i.checked=v.p;return}
+  const prev={p:v.p,f:v.f};v.p=i.checked;v.f="";busy.add(v.id);render();note("Guardando…");
+  try{const r=await fetch(API,{method:"POST",body:JSON.stringify({accion:"marcar",id:v.id,publicado:v.p})});const j=await r.json();if(!j.ok)throw 0;
+    v.f=String(j.fecha||"");save();note("Guardado. Lo ve todo el equipo que abre esta página.")}
+  catch(err){v.p=prev.p;v.f=prev.f;note("No se guardó. Intenta otra vez.",true)}
+  finally{busy.delete(v.id);render()}
+});
+const dlg=$("dlg");
+function cerrar(){$("vid").innerHTML="";if(dlg.open)dlg.close()}
+$("list").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-ver]");if(!b)return;const id=b.dataset.ver;if(!okId(id))return;
+  $("dt").textContent=b.getAttribute("aria-label").replace(/^Ver /,"");$("dd").href=dlUrl(id);
+  const f=document.createElement("iframe");f.src=pvUrl(id);f.allow="autoplay; fullscreen";f.allowFullscreen=true;f.title="Vista previa";
+  $("vid").replaceChildren(f);dlg.showModal();
+});
+$("dx").addEventListener("click",cerrar);
+dlg.addEventListener("close",()=>{$("vid").innerHTML=""});
+dlg.addEventListener("click",e=>{if(e.target===dlg)cerrar()});
+try{const c=JSON.parse(localStorage.getItem(CACHE)||"null");if(c){V=norm(c);render()}}catch(e){}
+cargar();
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")cargar()});
+}
+</script>
+</body>
+</html>
