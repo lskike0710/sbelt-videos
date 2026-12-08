@@ -47,6 +47,16 @@ li.on .t{color:var(--mut);text-decoration:line-through;text-decoration-color:var
 .dl:hover{background:var(--soft)}
 .dl.v{background:var(--tq);color:#06302b}.dl.v:hover{background:var(--tqd)}
 .dl svg{width:16px;height:16px}
+.cp{flex:1 1 100%;margin:0 0 6px 46px}
+.cp summary{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:12px;background:var(--soft);color:var(--tqd);font-weight:700;font-size:14px;cursor:pointer;list-style:none}
+.cp summary::-webkit-details-marker{display:none}
+.cp summary::after{content:"▾";font-size:12px;transition:transform .2s}.cp[open] summary::after{transform:rotate(180deg)}
+.cps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:10px}
+.cpb{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.cpb h4{margin:0;font:600 14px Montserrat,sans-serif;display:flex;justify-content:space-between;gap:8px}
+.cpb h4 small{font:400 12px Lato,sans-serif;color:var(--mut)}
+.cpb p{margin:0;white-space:pre-line;font-size:14px;line-height:1.45}
+.cpb .dl{align-self:flex-start}.dl.ok{background:var(--tq);color:#06302b}
 .empty{color:var(--mut);padding:14px 4px}
 .help{font-size:14px;color:var(--mut);margin-top:28px}
 dialog{border:0;padding:0;border-radius:20px;background:var(--bg);color:var(--ink);width:min(420px,92vw);max-height:94dvh;overflow:hidden;box-shadow:0 20px 60px rgb(0 0 0/.35)}
@@ -58,13 +68,13 @@ dialog::backdrop{background:rgb(4 20 18/.72)}
 .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .df{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:10px 14px 14px;font-size:13px;color:var(--mut)}
 @media(prefers-reduced-motion:reduce){.bar i,.box,.box svg{transition:none}}
-@media(max-width:600px){.dls{margin-left:0;align-items:flex-start}dialog{width:100vw;max-width:100vw;max-height:100dvh;border-radius:0;margin:0;height:100dvh}.vid{max-height:calc(100dvh - 130px)}}
+@media(max-width:600px){.dls{margin-left:0;align-items:flex-start}.cp{margin-left:0}dialog{width:100vw;max-width:100vw;max-height:100dvh;border-radius:0;margin:0;height:100dvh}.vid{max-height:calc(100dvh - 130px)}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Videos de Sbelt por publicar</h1>
-  <p class="sub">Videos aprobados en Drive (carpeta «Sbelt spa»). Míralos o descárgalos desde aquí y márcalos cuando ya estén publicados.</p>
+  <p class="sub">Videos aprobados en Drive (carpeta «Sbelt spa»). Míralos, descárgalos, copia su texto para TikTok o Instagram y márcalos cuando ya estén publicados.</p>
   <section class="top" aria-label="Avance">
     <div class="count"><b id="n">0</b><span id="of">publicados</span></div>
     <div class="bar" role="progressbar" aria-label="Videos publicados" id="pb"><i id="bi"></i></div>
@@ -86,7 +96,7 @@ dialog::backdrop{background:rgb(4 20 18/.72)}
 <script>
 {
 const API="https://script.google.com/macros/s/AKfycbyBXFWrci7j37fQoOQRBlk7YXSvR-DyjtVmP3v61O8lP7vy1CQRLmRZt7j40pd5YK1PEQ/exec";
-const CACHE="sbelt-contenido-v1";
+const CACHE="sbelt-contenido-v2";
 const esc=s=>String(s??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 let V=[],filtro="todos";const busy=new Set();
 const $=id=>document.getElementById(id);
@@ -98,7 +108,18 @@ const check='<svg viewBox="0 0 16 16" fill="none" stroke="#06302b" stroke-width=
 const dlIcon='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M4.5 6.8 8 10.3l3.5-3.5M3 13.5h10"/></svg>';
 const playIcon='<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.5 2.8v10.4L13 8z"/></svg>';
 function norm(list){return(Array.isArray(list)?list:[]).map(x=>({id:String(x.id||""),t:String(x.titulo||x.id||""),g:String(x.grupo||"Otros"),c:String(x.codigo||""),m:String(x.nota||""),o:Number(x.orden)||999,
-  a:(Array.isArray(x.archivos)?x.archivos:[]).map(f=>({e:String(f?.etiqueta||""),id:String(f?.driveId||"")})).filter(f=>okId(f.id)),p:x.publicado===true,f:String(x.fecha||"")})).filter(v=>v.id).sort((a,b)=>a.o-b.o)}
+  a:(Array.isArray(x.archivos)?x.archivos:[]).map(f=>({e:String(f?.etiqueta||""),id:String(f?.driveId||"")})).filter(f=>okId(f.id)),p:x.publicado===true,f:String(x.fecha||""),tk:String(x.copy_tiktok||""),ig:String(x.copy_instagram||"")})).filter(v=>v.id).sort((a,b)=>a.o-b.o)}
+const copyIcon='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="8.5" height="9" rx="2"/><path d="M10.5 5V3.5A1.5 1.5 0 0 0 9 2H4A1.5 1.5 0 0 0 2.5 3.5V10A1.5 1.5 0 0 0 4 11.5h1"/></svg>';
+function copys(v){
+  const bl=(red,txt,k)=>txt?'<div class="cpb"><h4>'+red+'<small>'+txt.length+' caracteres</small></h4><p>'+esc(txt)+'</p><button type="button" class="dl" data-copy="'+k+'" data-id="'+esc(v.id)+'">'+copyIcon+'Copiar copy '+red+'</button></div>':"";
+  const h=bl("TikTok",v.tk,"tk")+bl("Instagram",v.ig,"ig");
+  return h?'<details class="cp"><summary>Copys para redes</summary><div class="cps">'+h+'</div></details>':"";
+}
+async function copiar(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:0;left:0;opacity:0";document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);
+  let ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();return ok;
+}
 function render(){
   const pubN=V.filter(v=>v.p).length;
   $("n").textContent=pubN;$("of").textContent="de "+V.length+" publicados";
@@ -114,12 +135,12 @@ function render(){
       const multi=v.a.length>1;
       const dls=v.a.map(x=>{const lab=esc(v.t)+(x.e?" ("+esc(x.e)+")":"");
         return '<span class="grp">'+(multi&&x.e?'<b>'+esc(x.e)+'</b>':'')+'<button type="button" class="dl v" data-ver="'+esc(x.id)+'" data-t="'+lab+'" aria-label="Ver '+lab+'">'+playIcon+'Ver</button><a class="dl" href="'+esc(dlUrl(x.id))+'" target="_blank" rel="noopener" aria-label="Descargar '+lab+'">'+dlIcon+'Descargar</a></span>'}).join("");
-      return '<li class="'+(v.p?"on":"")+'"><label><input type="checkbox" data-id="'+esc(v.id)+'"'+(v.p?" checked":"")+'><span class="box">'+check+'</span><span class="txt"><span class="t">'+esc(v.t)+'</span>'+(meta?'<span class="m">'+esc(meta)+'</span>':"")+'</span></label>'+(dls?'<div class="dls">'+dls+'</div>':"")+'</li>'}).join("")+'</ul>';
+      return '<li class="'+(v.p?"on":"")+'"><label><input type="checkbox" data-id="'+esc(v.id)+'"'+(v.p?" checked":"")+'><span class="box">'+check+'</span><span class="txt"><span class="t">'+esc(v.t)+'</span>'+(meta?'<span class="m">'+esc(meta)+'</span>':"")+'</span></label>'+(dls?'<div class="dls">'+dls+'</div>':"")+copys(v)+'</li>'}).join("")+'</ul>';
   }
   $("list").innerHTML=html||(V.length?'<p class="empty">'+(filtro==="pub"?"Todavía no hay videos marcados como publicados.":"Todos los videos ya están publicados.")+'</p>':"");
 }
 function note(t,warn){$("note").textContent=t;$("note").className="note"+(warn?" warn":"")}
-function save(){try{localStorage.setItem(CACHE,JSON.stringify(V.map(v=>({id:v.id,titulo:v.t,grupo:v.g,codigo:v.c,nota:v.m,orden:v.o,publicado:v.p,fecha:v.f,archivos:v.a.map(a=>({etiqueta:a.e,driveId:a.id}))}))))}catch(e){}}
+function save(){try{localStorage.setItem(CACHE,JSON.stringify(V.map(v=>({id:v.id,titulo:v.t,grupo:v.g,codigo:v.c,nota:v.m,orden:v.o,publicado:v.p,fecha:v.f,archivos:v.a.map(a=>({etiqueta:a.e,driveId:a.id})),copy_tiktok:v.tk,copy_instagram:v.ig}))))}catch(e){}}
 async function cargar(){
   if(!API.startsWith("https://")){note("Falta conectar la hoja de Google.",true);return}
   const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),15000);
@@ -141,7 +162,11 @@ $("list").addEventListener("change",async e=>{
 });
 const dlg=$("dlg");
 function cerrar(){$("vid").innerHTML="";if(dlg.open)dlg.close()}
-$("list").addEventListener("click",e=>{
+$("list").addEventListener("click",async e=>{
+  const c=e.target.closest("button[data-copy]");
+  if(c){const v=V.find(x=>x.id===c.dataset.id);if(!v)return;const ok=await copiar(v[c.dataset.copy]);const old=c.innerHTML;
+    c.classList.add("ok");c.textContent=ok?"¡Copiado!":"No se pudo copiar";note(ok?"Copy copiado: pégalo en la app.":"No se pudo copiar. Mantén presionado el texto y cópialo a mano.",!ok);
+    setTimeout(()=>{c.classList.remove("ok");c.innerHTML=old},1800);return}
   const b=e.target.closest("button[data-ver]");if(!b)return;const id=b.dataset.ver;if(!okId(id))return;
   $("dt").textContent=b.getAttribute("aria-label").replace(/^Ver /,"");$("dd").href=dlUrl(id);
   const f=document.createElement("iframe");f.src=pvUrl(id);f.allow="autoplay; fullscreen";f.allowFullscreen=true;f.title="Vista previa";
